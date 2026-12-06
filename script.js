@@ -185,6 +185,98 @@ document.querySelectorAll(".ig-arrow").forEach(b => b.addEventListener("click", 
   igRow.scrollBy({ left: +b.dataset.dir * (igRow.clientWidth * .8), behavior: "smooth" });
 }));
 
+// ---- YouTube channels (IDs from youtube.com/watch?v=<id> and /shorts/<id>) ----
+const ytChannels = [
+  {
+    handle: "moneywithkishore", name: "Money With Kishore",
+    about: "Telugu personal finance · editing, motion graphics, thumbnails",
+    videos: [
+      { id: "G9uWnmF1K7c", title: "AutoPay Mandate అంటే ఏంటి? ₹1 UPI Scam నిజం", note: "8:44 · UPI scam explainer" },
+      { id: "UCYP118WJSw", title: "పెళ్లి సీజన్ లో బంగారం ధరలు ఎందుకు ఊగిసలాడుతున్నాయి", note: "7:37 · Gold price explained" },
+    ],
+    shorts: [
+      { id: "Rz6eBXFCwOU", title: "Petrol Bunk Scam: 4 జాగ్రత్తలు" },
+      { id: "HG4o8OTpWBY", title: "మంచి షేర్‌ను గుర్తించే సీక్రెట్ లెక్క" },
+      { id: "2N2ouX2iYQQ", title: "మీ పేరు మీద డబ్బు ఉంది… కానీ మీకే తెలియదు!" },
+      { id: "3KwNKbXTHuM", title: "Oracle of Omaha: Warren Buffett story" },
+      { id: "7gWWgmaKeC4", title: "How to Save Money: ₹20 ని 4 భాగాలు చేయండి" },
+      { id: "7UxDcBj1xHs", title: "స్టాక్ మార్కెట్ టిప్స్: ఈ AI ట్రిక్ వాడండి" },
+    ],
+  },
+  {
+    handle: "ChintuTVTelugu", name: "Chintu TV Telugu",
+    about: "My kids' channel · AI animation, Telugu voice & captions",
+    videos: [
+      { id: "y9bseId4hDI", title: "చింటూ - అబద్ధం | Chintu and the Lie", note: "2:18 · Moral story" },
+      { id: "r0Y7d0dLNsY", title: "చింటూ - క్లాస్ టెస్ట్ | Chintu Class Test", note: "2:25 · Moral story" },
+      { id: "Ao45XG95Fuw", title: "చింటూ - మొబైల్ పిచ్చి | Chintu Mobile Phone", note: "2:18 · Moral story" },
+      { id: "GN0BtkVbm-E", title: "సింహం - ఎలుక | Lion and Mouse", note: "1:21 · Classic tale" },
+      { id: "dMQw6sCvWcg", title: "కుందేలు - తాబేలు | Hare and Tortoise", note: "1:24 · Classic tale" },
+      { id: "846iVu1Gths", title: "నక్క - ద్రాక్ష పండ్లు | Fox and Grapes", note: "1:06 · Classic tale" },
+      { id: "EMH9qYu-5Xc", title: "దాహం వేసిన కాకి | Thirsty Crow", note: "1:16 · Classic tale" },
+      { id: "AVMsKYyKxCo", title: "కోతి - మొసలి | Monkey and Crocodile", note: "2:25 · Classic tale" },
+    ],
+    shorts: [
+      { id: "l950RFfb1gI", title: "వారం రోజులు బ్రష్ చేయకపోతే ఏమవుతుంది?" },
+      { id: "8QpGtOX6F3s", title: "మెరుపు ముందు, ఉరుము తర్వాత ఎందుకు?" },
+    ],
+  },
+];
+const ytCard = (v, short) => `
+  <figure class="yt-card ${short ? "short" : ""} reveal">
+    <div class="yt-frame" role="button" tabindex="0" data-id="${v.id}" aria-label="Play ${v.title} with sound">
+      <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" />
+      <span class="yt-play" aria-hidden="true"></span>
+      <span class="yt-hint" aria-hidden="true">🔇 Preview · tap for sound</span>
+    </div>
+    <figcaption><b>${v.title}</b>${v.note ? `<span>${v.note}</span>` : ""}</figcaption>
+  </figure>`;
+document.getElementById("yt-channels").innerHTML = ytChannels.map(c => `
+  <div class="yt-channel">
+    <div class="yt-head">
+      <a class="yt-name" href="https://www.youtube.com/@${c.handle}" target="_blank" rel="noopener">
+        <span class="yt-icon" aria-hidden="true"></span>
+        <span><b>${c.name}</b><span>${c.about}</span></span>
+      </a>
+      <a class="yt-link" href="https://www.youtube.com/@${c.handle}" target="_blank" rel="noopener">@${c.handle} ↗</a>
+    </div>
+    <h3 class="yt-sub">Videos</h3>
+    <div class="yt-grid">${c.videos.map(v => ytCard(v)).join("")}</div>
+    <h3 class="yt-sub">Shorts</h3>
+    <div class="yt-shorts">${c.shorts.map(v => ytCard(v, true)).join("")}</div>
+  </div>`).join("");
+// Hover = muted preview, tap/click = full player with sound
+const ytSrc = (id, opts) => `https://www.youtube-nocookie.com/embed/${id}?${new URLSearchParams({ rel: 0, playsinline: 1, ...opts })}`;
+const ytIframe = (src, cls) => Object.assign(document.createElement("iframe"), {
+  src, className: cls || "", title: "YouTube video", allowFullscreen: true,
+  allow: "autoplay; encrypted-media; picture-in-picture; fullscreen",
+});
+const canHover = matchMedia("(hover: hover)").matches;
+document.querySelectorAll(".yt-frame[data-id]").forEach(box => {
+  const id = box.dataset.id;
+  let timer;
+  const stopPreview = () => { clearTimeout(timer); box.classList.remove("previewing"); box.querySelector("iframe.yt-preview")?.remove(); };
+  if (canHover) {
+    box.addEventListener("mouseenter", () => {
+      timer = setTimeout(() => {
+        if (box.classList.contains("playing")) return;
+        box.appendChild(ytIframe(ytSrc(id, { autoplay: 1, mute: 1, controls: 0, loop: 1, playlist: id, modestbranding: 1, disablekb: 1 }), "yt-preview"));
+        box.classList.add("previewing");
+      }, 200);
+    });
+    box.addEventListener("mouseleave", stopPreview);
+  }
+  const play = () => {
+    if (box.classList.contains("playing")) return;
+    stopPreview();
+    box.classList.add("playing");
+    box.removeAttribute("role"); box.removeAttribute("tabindex");
+    box.replaceChildren(ytIframe(ytSrc(id, { autoplay: 1 })));
+  };
+  box.addEventListener("click", play);
+  box.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); play(); } });
+});
+
 // ---- Nav border + scroll reveal ----
 const nav = document.querySelector(".nav");
 addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 10), { passive: true });
